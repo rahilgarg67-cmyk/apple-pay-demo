@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);
 .hero>*{position:relative}
 .hero .h-lbl{font-size:11.5px;font-weight:750;letter-spacing:.13em;color:#b9c4de;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
 .hero .h-lbl em{font-style:normal;letter-spacing:.06em;text-transform:none;color:#8fe3ae;font-weight:700;font-size:12px}
-.hero .h-bal{font-size:40px;font-weight:850;letter-spacing:-.035em;line-height:1.08;margin-top:5px;font-variant-numeric:tabular-nums}
+.hero .h-bal{font-size:clamp(30px,9.5vw,40px);font-weight:850;letter-spacing:-.035em;line-height:1.08;margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hero .h-bal small{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
 .hero .h-sub{color:var(--muted);font-size:13px;font-weight:550;margin-top:3px}
 
@@ -172,7 +172,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);
 .set-section{position:relative;background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.04) 60%);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:18px;margin-bottom:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 20px 40px rgba(0,0,0,.38);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
 .set-section h3{margin:0 0 3px;font-size:16.5px;font-weight:800;letter-spacing:-.015em}
 .set-section .hint{color:var(--muted);font-size:12.5px;font-weight:550;margin:0 0 12px;line-height:1.5}
-.set-balance{font-size:38px;font-weight:850;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+.set-balance{font-size:clamp(28px,9vw,38px);font-weight:850;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .set-balance small{font-size:11px;color:var(--muted);letter-spacing:.1em;font-weight:800}
 .detail-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09);font-size:13.5px}
 .detail-row:first-of-type{border-top:0}
@@ -183,6 +183,9 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);
 .topup-row{display:flex;gap:8px}
 .topup-row button{flex:1;background:linear-gradient(180deg,#fff,#e8eaf2);color:#05060a;border-radius:999px;padding:12px 8px;font-weight:850;font-size:13.5px;min-height:48px;white-space:nowrap;box-shadow:inset 0 1px 0 #fff,0 12px 26px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
 .topup-row button.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.million-btn{position:relative;overflow:hidden;width:100%;margin-top:10px;background:linear-gradient(135deg,#ffe9a8,#f5c542 45%,#d99a16);color:#231a02;border:1px solid rgba(255,233,168,.85);border-radius:999px;padding:14px 12px;font-weight:900;font-size:15.5px;letter-spacing:-.01em;min-height:54px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -10px 18px rgba(120,75,0,.22),0 14px 30px rgba(245,197,66,.28);font-variant-numeric:tabular-nums}
+.million-btn:hover{filter:brightness(1.05)}
+.million-btn small{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;color:rgba(35,26,2,.68);margin-top:2px}
 .reset-btn{width:100%;margin-top:10px;background:rgba(255,59,48,.14);color:#ff8a80;border:1px solid rgba(255,90,78,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);border-radius:999px;padding:12px 8px;font-weight:850;font-size:14px;min-height:50px}
 .reset-btn:hover{background:rgba(255,59,48,.22)}
 .reset-msg{display:none;margin:11px 4px 0;font-size:13px;line-height:1.5;color:#4be07a;font-weight:700}
@@ -355,6 +358,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);
           <button type="button" data-topup="5000">+5,000</button>
           <button type="button" class="alt" data-topup="10000">+10,000</button>
         </div>
+        <button type="button" class="million-btn" data-topup="1000000" aria-label="1 million demo credits add karo">+1,000,000 Credits<small>1 MILLION · DEMO</small></button>
         <button type="button" class="reset-btn" id="resetBtn">↺ Payment reset karo — balance 10,000</button>
         <p class="reset-msg" id="resetMsg" role="status"></p>
         <ul class="history" id="setHistory"></ul>
@@ -524,8 +528,15 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);
     var s = $("setHistory"); s.insertBefore(li, s.firstChild);
   }
   function topup(n){
-    balance += n; buzz(12);
-    renderWallet(); addHistory("Demo credits top-up", n); clearMsg();
+    balance += n; buzz(n >= 1000000 ? [20, 50, 20] : 12);
+    renderWallet();
+    addHistory(n >= 1000000 ? "1 Million demo credits top-up" : "Demo credits top-up", n);
+    clearMsg();
+    if (n >= 1000000){
+      var m = $("resetMsg");
+      m.textContent = "1 Million credits add ho gaye ✓ Balance ab " + fmt(balance) + " demo credits.";
+      m.classList.add("show");
+    }
   }
   var topups = document.querySelectorAll("[data-topup]");
   for (var t = 0; t < topups.length; t++){
