@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Wallet — Apple Pay Demo by Rahil Garg</title>
+<style>
+:root{color-scheme:dark;--bg:#05060a;--ink:#f5f7ff;--muted:#9aa3b8;--line:rgba(255,255,255,.12);--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.11);--blue:#0a84ff;--green:#30d158;--red:#ff3b30;--spring:cubic-bezier(.32,1.25,.36,1);--ease:cubic-bezier(.25,.9,.25,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;max-width:100vw}
+body{margin:0;background:#030408;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;min-height:44px;transition:transform .35s var(--spring),background .25s ease,box-shadow .25s ease,opacity .25s ease}
+button:active{transform:scale(.955)}
+button:focus-visible,input:focus-visible{outline:2px solid rgba(120,180,255,.9);outline-offset:2px}
+.app{position:relative;width:min(100vw,560px);max-width:100%;height:100dvh;margin:0 auto;background:radial-gradient(120% 70% at 85% -10%,rgba(64,90,255,.28),transparent 55%),radial-gradient(110% 65% at -15% 8%,rgba(150,60,255,.20),transparent 55%),radial-gradient(130% 80% at 50% 115%,rgba(0,190,200,.14),transparent 60%),linear-gradient(180deg,#0a0c16 0%,#05060a 45%,#030408 100%);overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+@media(min-width:600px){.app{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 120px rgba(40,70,255,.25)}}
+.ambient{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ambient i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.ambient i:nth-child(1){width:340px;height:340px;right:-120px;top:-90px;background:radial-gradient(circle,rgba(70,110,255,.55),transparent 65%);animation:drift 14s ease-in-out infinite alternate}
+.ambient i:nth-child(2){width:300px;height:300px;left:-130px;top:26%;background:radial-gradient(circle,rgba(170,70,255,.42),transparent 65%);animation:drift 18s ease-in-out infinite alternate-reverse}
+.ambient i:nth-child(3){width:320px;height:320px;right:-110px;bottom:-120px;background:radial-gradient(circle,rgba(0,205,190,.34),transparent 65%);animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-26px,30px,0) scale(1.12)}}
+.app>*:not(.ambient):not(.splash):not(.overlay){position:relative;z-index:1}
+
+/* splash / app launch */
+.splash{position:absolute;inset:0;z-index:100;background:radial-gradient(90% 60% at 50% 38%,rgba(80,110,255,.30),transparent 60%),radial-gradient(70% 50% at 50% 78%,rgba(170,70,255,.20),transparent 65%),linear-gradient(180deg,#0b0e1a,#04050a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .55s ease,visibility .55s,transform .55s var(--ease)}
+.splash.gone{opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.06)}
+.splash-icon{position:relative;width:118px;height:118px;border-radius:30px;background:linear-gradient(155deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -18px 30px rgba(0,0,0,.35),0 30px 70px rgba(0,0,0,.65),0 0 70px rgba(80,120,255,.35);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);display:grid;place-items:center;animation:launch 1s var(--spring) both;overflow:hidden}
+.splash-icon::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:sweep 1.6s .35s var(--ease) both}
+@keyframes launch{from{transform:scale(.5) translateY(26px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes sweep{to{transform:translateX(120%)}}
+.splash-icon svg{width:74px;height:74px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
+.splash h1{margin:2px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em;animation:fadeUp .7s .28s var(--ease) both}
+.splash p{margin:-6px 0 0;color:var(--muted);font-size:14px;font-weight:500;animation:fadeUp .7s .42s var(--ease) both}
+.splash .demo-pill{background:linear-gradient(180deg,#ff5a4e,#e03131);color:#fff;font-weight:800;font-size:11px;letter-spacing:.16em;padding:7px 14px;border-radius:999px;box-shadow:0 10px 26px rgba(255,59,48,.4),inset 0 1px 0 rgba(255,255,255,.45);animation:fadeUp .7s .54s var(--ease) both}
+.splash-dots{display:flex;gap:7px;margin-top:10px;animation:fadeUp .7s .65s var(--ease) both}
+.splash-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.85);animation:dotPulse 1s ease-in-out infinite}
+.splash-dots i:nth-child(2){animation-delay:.15s}.splash-dots i:nth-child(3){animation-delay:.3s}
+@keyframes dotPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* app chrome */
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:max(env(safe-area-inset-top,0px),14px) 28px 4px;font-size:14.5px;font-weight:700;letter-spacing:.01em;flex:none}
+.island{width:112px;height:30px;border-radius:999px;background:#000;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:flex-end;padding-right:12px}
+.island i{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3a4a6b,#05070d 70%);box-shadow:inset 0 0 2px rgba(120,170,255,.8)}
+.statusbar .icons{letter-spacing:2px;font-size:11px;color:#e8ecf7}
+.head{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 2px 24px;flex:none}
+.head h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}
+.head-right{display:flex;align-items:center;gap:10px}
+.demo-tag{font-size:10px;font-weight:800;letter-spacing:.14em;background:linear-gradient(180deg,#ff5a4e,#e03131);color:#fff;border-radius:999px;padding:6px 11px;box-shadow:0 8px 20px rgba(255,59,48,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.gear-btn{width:46px;height:46px;border-radius:50%;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px rgba(0,0,0,.35);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);display:grid;place-items:center;color:#fff}
+.gear-btn:hover{background:var(--glass2)}
+.gear-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.credit-line{padding:2px 24px 6px;color:var(--muted);font-size:13px;font-weight:500;flex:none}
+.credit-line b{color:var(--ink)}
+
+.views{position:relative;flex:1;min-height:0}
+.view{position:absolute;inset:0;padding:8px 20px 16px;display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(26px) scale(.975);transition:opacity .4s ease,transform .55s var(--spring),visibility 0s}
+.view.active{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.view.scrollable{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.view.scrollable::-webkit-scrollbar{display:none}
+.back-link{align-self:flex-start;color:#7db4ff;font-weight:700;font-size:15.5px;padding:6px 4px;min-height:42px}
+.list-title{font-size:16px;font-weight:750;margin:2px 2px 12px;color:#eef1fb;letter-spacing:-.01em}
+.list-title span{color:var(--muted);font-weight:550;font-size:13px;display:block;margin-top:3px}
+
+/* balance hero */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:18px 20px 16px;margin-bottom:16px;background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 55%,rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 22px 44px rgba(0,0,0,.42);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 130% at 105% -20%,rgba(90,140,255,.4),transparent 55%),radial-gradient(80% 120% at -10% 120%,rgba(190,90,255,.32),transparent 55%);pointer-events:none}
+.hero>*{position:relative}
+.hero .h-lbl{font-size:11.5px;font-weight:750;letter-spacing:.13em;color:#b9c4de;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.hero .h-lbl em{font-style:normal;letter-spacing:.06em;text-transform:none;color:#8fe3ae;font-weight:700;font-size:12px}
+.hero .h-bal{font-size:40px;font-weight:850;letter-spacing:-.035em;line-height:1.08;margin-top:5px;font-variant-numeric:tabular-nums}
+.hero .h-bal small{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.hero .h-sub{color:var(--muted);font-size:13px;font-weight:550;margin-top:3px}
+
+/* cards */
+.card-list{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;padding:4px 2px 10px;flex:1;min-height:0}
+.card-list::-webkit-scrollbar{display:none}
+.row-card{position:relative;overflow:hidden;width:100%;text-align:left;border-radius:24px;padding:17px 20px;margin-top:-14px;min-height:100px;flex:none;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -22px 34px rgba(0,0,0,.28),0 -10px 26px rgba(0,0,0,.5),0 18px 34px rgba(0,0,0,.35);transition:transform .45s var(--spring),box-shadow .35s ease;animation:cardIn .65s var(--spring) both}
+.row-card:first-child{margin-top:0}
+.row-card:nth-child(2){animation-delay:.05s}.row-card:nth-child(3){animation-delay:.1s}.row-card:nth-child(4){animation-delay:.15s}.row-card:nth-child(5){animation-delay:.2s}.row-card:nth-child(6){animation-delay:.25s}.row-card:nth-child(7){animation-delay:.3s}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+.row-card::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.28),transparent 42%);pointer-events:none}
+.row-card::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:55%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-160%) skewX(-14deg);pointer-events:none;transition:transform .9s var(--ease)}
+.row-card:hover::after,.row-card:active::after{transform:translateX(320%) skewX(-14deg)}
+.row-card:hover{transform:translateY(-6px)}
+.row-card:active{transform:translateY(-3px) scale(.985)}
+.rc-name{position:relative;font-weight:800;font-size:17.5px;letter-spacing:-.01em;display:flex;justify-content:space-between;gap:10px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.rc-sub{position:relative;font-size:13px;font-weight:550;color:rgba(255,255,255,.82)}
+.rc-bal{position:relative;font-size:22px;font-weight:850;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.rc-account{background:linear-gradient(140deg,#5a5f73,#23242f 60%,#14151d)}
+.rc-ride{background:radial-gradient(110% 150% at 110% -30%,rgba(48,209,88,.5),transparent 55%),linear-gradient(140deg,#175c3a,#07231a 70%)}
+.rc-bank{background:radial-gradient(120% 150% at 110% -25%,rgba(255,69,58,.65),transparent 55%),radial-gradient(110% 140% at -15% 120%,rgba(140,70,255,.45),transparent 55%),linear-gradient(140deg,#43434f,#101016 65%)}
+.rc-cash{background:radial-gradient(100% 140% at 100% 0%,rgba(255,255,255,.18),transparent 50%),linear-gradient(150deg,#3d3d48,#000 68%);min-height:128px}
+.rc-grad{background:linear-gradient(135deg,#7b2ff7,#f107a3 58%,#ff8a00)}
+.rc-blue{background:radial-gradient(110% 150% at 110% -30%,rgba(90,200,255,.55),transparent 55%),linear-gradient(140deg,#1f74e0,#083a8a 75%)}
+.rc-red{background:radial-gradient(110% 150% at 110% -30%,rgba(255,140,90,.5),transparent 55%),linear-gradient(140deg,#e83a30,#7a0f1d 75%)}
+
+/* hold + 3d card */
+.hold{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 0 12px;text-align:center}
+.hold .nfc{width:32px;height:32px;color:#5ea8ff;filter:drop-shadow(0 0 10px rgba(10,132,255,.65));animation:pulse 1.8s ease-in-out infinite}
+.hold .nfc svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+@keyframes pulse{0%,100%{opacity:.6;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
+.hold p{margin:0;font-size:18px;font-weight:800;letter-spacing:-.015em}
+.hold small{color:var(--muted);font-size:13px;font-weight:550}
+.scene{perspective:1200px;display:grid;place-items:center;padding:6px 0 2px}
+.card3d{position:relative;width:min(90%,430px);aspect-ratio:1.586;transform-style:preserve-3d;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline:none;filter:drop-shadow(0 34px 44px rgba(0,0,0,.55))}
+.card3d:active{cursor:grabbing}
+.card3d:focus-visible{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue);border-radius:22px}
+.face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#f5f7ff;padding:6% 7%;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.24);background:radial-gradient(130% 125% at 108% -20%,rgba(255,69,58,.55),transparent 52%),radial-gradient(120% 135% at -15% 115%,rgba(140,70,255,.45),transparent 55%),linear-gradient(140deg,#43434f,#141418 48%,#2a2a33 72%,#0a0a0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -26px 40px rgba(0,0,0,.35)}
+.face::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.22),transparent 45%);pointer-events:none}
+.face.back{transform:rotateY(180deg);padding:0}
+.sheen{position:absolute;inset:-45%;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.32) 50%,transparent 60%);transform:translateX(var(--sheen,-30%))}
+.theme-cash .face{background:radial-gradient(100% 140% at 100% 0%,rgba(255,255,255,.16),transparent 50%),linear-gradient(150deg,#3d3d48,#000 64%)}
+.theme-grad .face{background:linear-gradient(135deg,#7b2ff7,#f107a3 58%,#ff8a00)}
+.theme-blue .face{background:radial-gradient(110% 150% at 110% -30%,rgba(90,200,255,.5),transparent 55%),linear-gradient(140deg,#1f74e0,#083a8a 75%)}
+.theme-red .face{background:radial-gradient(110% 150% at 110% -30%,rgba(255,140,90,.45),transparent 55%),linear-gradient(140deg,#e83a30,#7a0f1d 75%)}
+.theme-ride .face{background:radial-gradient(110% 150% at 110% -30%,rgba(48,209,88,.45),transparent 55%),linear-gradient(140deg,#175c3a,#07231a 70%)}
+.theme-account .face{background:linear-gradient(140deg,#5a5f73,#23242f 60%,#14151d)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1}
+.wordmark{font-weight:850;letter-spacing:.2em;font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.wordmark small{display:block;letter-spacing:.32em;font-size:7.5px;color:rgba(255,255,255,.78);font-weight:650;margin-top:3px}
+.card-demo{font-size:8.5px;font-weight:800;letter-spacing:.16em;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);padding:4px 8px;border-radius:999px;backdrop-filter:blur(6px)}
+.chip-row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;position:relative;z-index:1}
+.chip{width:15%;aspect-ratio:1.28;border-radius:18%;background:linear-gradient(145deg,#f8e2a0,#c9973f 45%,#f2dc9c 70%,#a87c2a);box-shadow:inset 0 0 0 1.5px rgba(90,60,0,.55),0 4px 10px rgba(0,0,0,.35);position:relative}
+.chip::before,.chip::after{content:"";position:absolute;background:rgba(90,60,0,.55)}
+.chip::before{left:0;right:0;top:50%;height:1.5px}.chip::after{top:0;bottom:0;left:50%;width:1.5px}
+.contactless{width:27px;height:27px;stroke:#eef1fb;fill:none;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.card-number{position:relative;z-index:1;margin-top:5%;font-family:ui-monospace,Menlo,monospace;font-size:15.5px;letter-spacing:.04em;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.card-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:5%;position:relative;z-index:1}
+.card-bottom .lbl{font-size:7.5px;letter-spacing:.2em;color:rgba(255,255,255,.68);font-weight:700;text-transform:uppercase;white-space:nowrap}
+.card-bottom .val{font-size:12.5px;letter-spacing:.09em;font-weight:750;margin-top:3px;white-space:nowrap}
+.net{font-style:italic;font-weight:850;font-size:15px}
+.stripe{height:15%;background:linear-gradient(#33333a,#0c0c10);margin-top:7%;position:relative;z-index:1}
+.back-body{padding:6% 7%;display:flex;flex-direction:column;gap:11px;flex:1;position:relative;z-index:1}
+.sig-row{display:flex;gap:10px}
+.sig{flex:1;border-radius:9px;background:repeating-linear-gradient(-45deg,#ececf2 0 6px,#d8d8e2 6px 12px);color:#1d1d24;font-family:"Snell Roundhand","Segoe Script",cursive;font-size:18px;display:flex;align-items:center;padding:7px 12px;min-height:40px}
+.cvv{background:#fff;color:#1d1d24;border-radius:9px;display:grid;place-items:center;padding:0 12px;font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.2em}
+.back-note{color:#c9cede;font-size:10.5px;line-height:1.55;margin:0}
+.spin-row{display:flex;gap:9px;justify-content:center;margin-top:14px}
+.spin-row button{background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 10px 22px rgba(0,0,0,.3);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);color:#fff;border-radius:999px;padding:9px 18px;font-weight:750;font-size:13.5px;min-height:42px}
+.spin-row button:hover{background:var(--glass2)}
+
+/* amount + pay */
+.amount-box{margin-top:16px;background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.045) 60%);border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 22px 44px rgba(0,0,0,.4);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+.amount-box label{font-size:11.5px;font-weight:800;color:#b9c4de;letter-spacing:.13em;display:block;margin-bottom:10px}
+.amount-row{display:flex;align-items:center;gap:9px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 20px;box-shadow:inset 0 2px 10px rgba(0,0,0,.5);transition:border-color .25s ease,box-shadow .25s ease}
+.amount-row:focus-within{border-color:rgba(110,175,255,.85);box-shadow:inset 0 2px 10px rgba(0,0,0,.5),0 0 0 4px rgba(10,132,255,.22),0 0 26px rgba(10,132,255,.28)}
+.amount-row .rs{font-size:25px;font-weight:850}
+.amount-row input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;font-size:27px;font-weight:850;letter-spacing:-.02em;padding:9px 0;font-variant-numeric:tabular-nums}
+.amount-row input::placeholder{color:#565d72}
+.amount-row input::-webkit-outer-spin-button,.amount-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.amount-row .cr{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.1em;white-space:nowrap}
+.quick-row{display:flex;gap:7px;margin-top:12px}
+.quick-row button{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);border-radius:999px;padding:9px 4px;font-weight:750;font-size:13.5px;min-height:42px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.quick-row button:hover{background:rgba(255,255,255,.14)}
+.quick-row button.sel{background:linear-gradient(180deg,#3d9bff,#0a6cff);border-color:rgba(160,205,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 24px rgba(10,132,255,.4)}
+.amount-msg{display:none;margin:11px 4px 0;font-size:13px;line-height:1.5;color:#ff8a80;font-weight:650}
+.amount-msg.show{display:block;animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+.avail{margin:11px 4px 0;font-size:13px;color:var(--muted);font-weight:550}
+.avail b{color:#fff;font-variant-numeric:tabular-nums}
+.pay-btn{position:relative;overflow:hidden;width:100%;margin-top:16px;height:58px;border-radius:999px;background:linear-gradient(180deg,#ffffff,#e8eaf2);color:#05060a;font-size:17.5px;font-weight:850;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;flex:none;box-shadow:inset 0 1px 0 #fff,0 18px 38px rgba(0,0,0,.5),0 0 34px rgba(160,190,255,.22)}
+.pay-btn::after{content:"";position:absolute;top:-40%;bottom:-40%;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-180%) skewX(-16deg);transition:transform .8s var(--ease);pointer-events:none}
+.pay-btn:hover::after{transform:translateX(340%) skewX(-16deg)}
+.pay-btn svg{width:19px;height:19px;fill:#05060a;margin-top:-3px}
+.pay-btn:disabled{opacity:.45}
+
+/* settings */
+.set-section{position:relative;background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.04) 60%);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:18px;margin-bottom:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 20px 40px rgba(0,0,0,.38);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+.set-section h3{margin:0 0 3px;font-size:16.5px;font-weight:800;letter-spacing:-.015em}
+.set-section .hint{color:var(--muted);font-size:12.5px;font-weight:550;margin:0 0 12px;line-height:1.5}
+.set-balance{font-size:38px;font-weight:850;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+.set-balance small{font-size:11px;color:var(--muted);letter-spacing:.1em;font-weight:800}
+.detail-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09);font-size:13.5px}
+.detail-row:first-of-type{border-top:0}
+.d-name{font-weight:750}
+.d-sub{color:var(--muted);font-size:12px;font-weight:550;display:block;margin-top:2px}
+.d-num{font-family:ui-monospace,Menlo,monospace;font-weight:700;white-space:nowrap;text-align:right}
+.d-num small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.topup-row{display:flex;gap:8px}
+.topup-row button{flex:1;background:linear-gradient(180deg,#fff,#e8eaf2);color:#05060a;border-radius:999px;padding:12px 8px;font-weight:850;font-size:13.5px;min-height:48px;white-space:nowrap;box-shadow:inset 0 1px 0 #fff,0 12px 26px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+.topup-row button.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.reset-btn{width:100%;margin-top:10px;background:rgba(255,59,48,.14);color:#ff8a80;border:1px solid rgba(255,90,78,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);border-radius:999px;padding:12px 8px;font-weight:850;font-size:14px;min-height:50px}
+.reset-btn:hover{background:rgba(255,59,48,.22)}
+.reset-msg{display:none;margin:11px 4px 0;font-size:13px;line-height:1.5;color:#4be07a;font-weight:700}
+.reset-msg.show{display:block;animation:fadeUp .45s var(--ease) both}
+.history-empty{color:var(--muted);font-size:13px;font-weight:550}
+.history{list-style:none;margin:8px 0 0;padding:0}
+.history li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09);font-size:13.5px;font-weight:600;animation:fadeUp .45s var(--ease) both}
+.history .when{color:var(--muted);font-size:12px;font-weight:550;display:block;margin-top:2px}
+.history .amt{font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
+.amt.plus{color:#4be07a}.amt.minus{color:#ff8a80}
+.set-back{width:100%;height:56px;border-radius:999px;background:linear-gradient(180deg,#3d9bff,#0a6cff);color:#fff;font-weight:850;font-size:15.5px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px rgba(10,132,255,.38)}
+
+/* reader + done overlay */
+.overlay{position:absolute;inset:0;background:rgba(3,4,10,.78);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:60;text-align:center;padding:28px}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay>*{transform:translateY(16px) scale(.97);transition:transform .55s var(--spring)}
+.overlay.show>*{transform:none}
+.reader-box{position:relative;width:196px;height:196px;display:grid;place-items:center}
+.reader-box::before,.reader-box::after{content:"";position:absolute;inset:22px;border-radius:50%;border:1.5px solid rgba(90,168,255,.55);animation:ringPulse 1.8s ease-out infinite}
+.reader-box::after{animation-delay:.9s}
+.overlay.ok .reader-box::before,.overlay.ok .reader-box::after{border-color:rgba(48,209,88,.6)}
+@keyframes ringPulse{from{transform:scale(.72);opacity:.9}to{transform:scale(1.18);opacity:0}}
+.corner{position:absolute;width:40px;height:40px;border:5px solid #5ea8ff;filter:drop-shadow(0 0 10px rgba(10,132,255,.8));transition:border-color .35s,filter .35s;z-index:1}
+.corner.tl{top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:18px}
+.corner.tr{top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:18px}
+.corner.bl{bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:18px}
+.corner.br{bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:18px}
+.overlay.ok .corner{border-color:var(--green);filter:drop-shadow(0 0 12px rgba(48,209,88,.85))}
+.reader-nfc{width:66px;height:66px;color:#5ea8ff;transition:color .35s;filter:drop-shadow(0 0 14px rgba(10,132,255,.6))}
+.overlay.ok .reader-nfc{color:var(--green);filter:drop-shadow(0 0 14px rgba(48,209,88,.65))}
+.reader-nfc svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.done-badge{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.22),rgba(255,255,255,.05) 60%),linear-gradient(160deg,rgba(61,155,255,.28),rgba(10,108,255,.12));border:1px solid rgba(140,195,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 60px rgba(10,132,255,.45),0 26px 50px rgba(0,0,0,.5);backdrop-filter:blur(14px)}
+.overlay .check{width:76px;height:76px}
+.overlay .check circle{stroke-dasharray:283;stroke-dashoffset:283}
+.overlay .check path{stroke-dasharray:60;stroke-dashoffset:60}
+.overlay.show .check circle{animation:draw .7s var(--ease) forwards}
+.overlay.show .check path{animation:draw .45s .5s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.overlay h3{margin:8px 0 0;font-size:30px;font-weight:850;letter-spacing:-.025em}
+.overlay p{margin:0;color:#b9c4de;font-size:14.5px;font-weight:550;line-height:1.6;max-width:28em}
+.overlay .ov-amt{font-size:23px;font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+
+.home-bar{flex:none;display:flex;justify-content:center;padding:8px 0 max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px),10px)}
+.home-bar i{display:block;width:140px;height:5px;border-radius:999px;background:rgba(255,255,255,.8);box-shadow:0 1px 6px rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:reduce){.splash-icon,.splash-icon::after,.splash h1,.splash p,.splash .demo-pill,.splash-dots,.splash-dots i,.row-card,.ambient i,.reader-box::before,.reader-box::after,.history li,.amount-msg.show{animation:none}.view,.overlay,.overlay>*,.splash,.row-card::after,.pay-btn::after{transition:none}.hold .nfc{animation:none}.overlay .check circle,.overlay .check path{stroke-dashoffset:0;animation:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- APP LAUNCH / SPLASH -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-icon">
+      <svg viewBox="0 0 72 72" fill="none" aria-hidden="true">
+        <rect x="8" y="14" width="56" height="14" rx="5" fill="#30d158"/>
+        <rect x="8" y="26" width="56" height="14" rx="5" fill="#ffd60a"/>
+        <rect x="8" y="38" width="56" height="14" rx="5" fill="#ff453a"/>
+        <rect x="8" y="50" width="56" height="12" rx="5" fill="#0a84ff"/>
+      </svg>
+    </div>
+    <h1>Wallet</h1>
+    <p>Apple Pay Demo · By Rahil Garg</p>
+    <span class="demo-pill">DEMO</span>
+    <div class="splash-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="statusbar"><span id="clock">9:41</span><span class="island" aria-hidden="true"><i></i></span><span class="icons" aria-hidden="true">5G ▂▄▆ █</span></div>
+  <div class="head">
+    <h2 id="headTitle">Wallet</h2>
+    <div class="head-right">
+      <span class="demo-tag">DEMO</span>
+      <button type="button" class="gear-btn" id="gearBtn" aria-label="Settings kholo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+  <p class="credit-line">By <b>Rahil Garg</b> · Demo credits se payment hoga, asli paisa nahi katega</p>
+
+  <div class="views">
+    <!-- ALL CARDS -->
+    <div class="view active" id="viewList">
+      <div class="hero" aria-label="Total demo balance">
+        <div class="h-lbl"><span>Total Balance</span><em>● Demo credits</em></div>
+        <div class="h-bal"><span id="heroBal">10,000</span> <small>CREDITS</small></div>
+        <div class="h-sub">RAHIL GARG · Saare cards isi balance se chalte hain</div>
+      </div>
+      <p class="list-title">Saare cards<span>Payment ke liye koi ek card select karo</span></p>
+      <div class="card-list" id="cardList"></div>
+    </div>
+
+    <!-- SELECTED CARD + AMOUNT + PAY -->
+    <div class="view scrollable" id="viewPay">
+      <button type="button" class="back-link" id="payBack">‹ Saare cards</button>
+      <div class="hold">
+        <div class="nfc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8.5a5 5 0 0 1 0 7"/><path d="M9.5 6a9 9 0 0 1 0 12"/><path d="M13 3.5a13 13 0 0 1 0 17"/><path d="M16.5 1.5a16.5 16.5 0 0 1 0 21" opacity=".45"/></svg></div>
+        <p>Hold Near Reader</p>
+        <small id="payCardLabel">Demo Bank Card •••• 4242 · RAHIL GARG</small>
+      </div>
+      <div class="scene">
+        <div class="card3d" id="card3d" tabindex="0" role="img" aria-label="3D demo card, RAHIL GARG. Drag karke 360 degree ghumao.">
+          <div class="face front">
+            <div class="sheen"></div>
+            <div class="card-top"><div class="wordmark"><span id="cardWordmark">RAHIL</span><small id="cardWordmarkSub">PREMIUM · DEMO</small></div><span class="card-demo">DEMO CARD</span></div>
+            <div class="chip-row"><div class="chip" aria-hidden="true"></div>
+              <svg class="contactless" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5a5 5 0 0 1 0 7"/><path d="M9.5 6a9 9 0 0 1 0 12"/><path d="M13 3.5a13 13 0 0 1 0 17"/></svg></div>
+            <div class="card-number" id="cardNumber">••••&nbsp; ••••&nbsp; ••••&nbsp; 4242</div>
+            <div class="card-bottom">
+              <div><div class="lbl">Card Holder</div><div class="val">RAHIL GARG</div></div>
+              <div><div class="lbl">Valid Thru</div><div class="val" id="cardExpiry">12/29</div></div>
+              <div class="net">Demo&nbsp;Pay</div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="sheen"></div>
+            <div class="stripe"></div>
+            <div class="back-body">
+              <div class="sig-row"><div class="sig">Rahil Garg</div><div class="cvv" aria-label="CVV hidden">•••</div></div>
+              <p class="back-note">Ye demo card hai — kisi bank se juda nahi, isse kahin asli payment nahi ho sakta.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spin-row">
+        <button type="button" id="spinBtn">↻ 360° Spin</button>
+        <button type="button" id="autoBtn" aria-pressed="true">⏸ Auto-rotate</button>
+      </div>
+
+      <div class="amount-box">
+        <label for="amountInput">AMOUNT DAALO (DEMO CREDITS)</label>
+        <div class="amount-row">
+          <span class="rs" aria-hidden="true">₹</span>
+          <input id="amountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="0" aria-describedby="amountMsg availText" />
+          <span class="cr">CREDITS</span>
+        </div>
+        <div class="quick-row" aria-label="Quick amount">
+          <button type="button" data-amt="100">₹100</button>
+          <button type="button" data-amt="250">₹250</button>
+          <button type="button" data-amt="500">₹500</button>
+          <button type="button" data-amt="1000">₹1,000</button>
+        </div>
+        <p class="amount-msg" id="amountMsg" role="alert"></p>
+        <p class="avail" id="availText">Available balance: <b id="availBal">10,000 demo credits</b></p>
+      </div>
+
+      <button type="button" class="pay-btn" id="payBtn">
+        <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+        <span id="payBtnText">Pay karo</span>
+      </button>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="view scrollable" id="viewSettings">
+      <button type="button" class="back-link" id="settingsBack">‹ Wapas Wallet</button>
+      <section class="set-section" aria-label="Account balance">
+        <h3>Account Balance</h3>
+        <p class="hint">RAHIL GARG · Demo account · Saare cards isi balance se chalte hain</p>
+        <div class="set-balance"><span id="setBalance">10,000</span> <small>DEMO CREDITS</small></div>
+      </section>
+      <section class="set-section" aria-label="Card details">
+        <h3>Card Details</h3>
+        <p class="hint">Sirf masked number dikhta hai — ye saare demo cards hain</p>
+        <div id="cardDetails"></div>
+      </section>
+      <section class="set-section" aria-label="Credit system">
+        <h3>Credit System</h3>
+        <p class="hint">Demo credits khatm ho jayein to yahan se add karo — asli paisa nahi lagega</p>
+        <div class="topup-row">
+          <button type="button" data-topup="1000">+1,000</button>
+          <button type="button" data-topup="5000">+5,000</button>
+          <button type="button" class="alt" data-topup="10000">+10,000</button>
+        </div>
+        <button type="button" class="reset-btn" id="resetBtn">↺ Payment reset karo — balance 10,000</button>
+        <p class="reset-msg" id="resetMsg" role="status"></p>
+        <ul class="history" id="setHistory"></ul>
+      </section>
+      <button type="button" class="set-back" id="settingsDone">Wallet par wapas jao</button>
+    </div>
+  </div>
+
+  <!-- READER TAP -->
+  <div class="overlay" id="readerOverlay" role="status" aria-hidden="true">
+    <div class="reader-box">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="reader-nfc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8.5a5 5 0 0 1 0 7"/><path d="M9.5 6a9 9 0 0 1 0 12"/><path d="M13 3.5a13 13 0 0 1 0 17"/><path d="M16.5 1.5a16.5 16.5 0 0 1 0 21" opacity=".45"/></svg></div>
+    </div>
+    <h3>Reader par tap…</h3>
+    <p class="ov-amt" id="readerAmt">₹ —</p>
+    <p>Phone reader ke paas hai</p>
+  </div>
+
+  <!-- DONE -->
+  <div class="overlay" id="doneOverlay" role="status" aria-hidden="true">
+    <div class="done-badge"><svg class="check" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <circle cx="50" cy="50" r="45" stroke="#5ea8ff" stroke-width="5" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+      <path d="M32 51l13 13 24-27" stroke="#5ea8ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></div>
+    <h3>Done</h3>
+    <p id="doneText">Payment ho gaya. Asli paisa bilkul nahi kata.</p>
+  </div>
+
+  <div class="home-bar" aria-hidden="true"><i></i></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var balance = 10000, paying = false, view = "list", selected = null;
+  var CARDS = [
+    { id:"account", name:"Apple Account", wordmark:"APPLE ACCOUNT", sub:"RAHIL GARG · Demo", type:"Account · Demo", last4:"1001", expiry:"12/29", cls:"rc-account", theme:"theme-account" },
+    { id:"ride",    name:"Ride Card",     wordmark:"RIDE",          sub:"Travel · Demo",     type:"Travel · Demo",  last4:"7788", expiry:"08/28", cls:"rc-ride",    theme:"theme-ride" },
+    { id:"bank",    name:"Demo Bank Card",wordmark:"RAHIL",         sub:"RAHIL GARG · Premium", type:"Premium · Demo", last4:"4242", expiry:"12/29", cls:"rc-bank", theme:"" },
+    { id:"cash",    name:"Apple Cash",    wordmark:"APPLE CASH",    sub:"Demo credits balance", type:"Cash · Demo", last4:"4242", expiry:"12/29", cls:"rc-cash", theme:"theme-cash", cash:true },
+    { id:"aurora",  name:"Aurora Card",   wordmark:"AURORA",        sub:"Gradient · Demo",   type:"Gradient · Demo",last4:"3050", expiry:"03/30", cls:"rc-grad",    theme:"theme-grad" },
+    { id:"blue",    name:"Blue Debit",    wordmark:"BLUE DEBIT",    sub:"Debit · Demo",      type:"Debit · Demo",   last4:"9012", expiry:"06/29", cls:"rc-blue",    theme:"theme-blue" },
+    { id:"red",     name:"Red Card",      wordmark:"RED CARD",      sub:"RAHIL GARG · Demo", type:"Demo",           last4:"6644", expiry:"11/28", cls:"rc-red",     theme:"theme-red" }
+  ];
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return n.toLocaleString("en-IN"); }
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try{ $("clock").textContent = new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:false}); }catch(e){}
+  function nowLabel(){ try{ return new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}); }catch(e){ return "Abhi"; } }
+  if (navigator.vibrate) { /* tap feedback where supported */ }
+  function buzz(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  /* splash: app launch moment, then Wallet opens */
+  setTimeout(function(){ $("splash").classList.add("gone"); }, reduced ? 350 : 1150);
+  $("splash").addEventListener("click", function(){ this.classList.add("gone"); });
+
+  /* build card list + settings details */
+  var listEl = $("cardList"), detailsEl = $("cardDetails");
+  CARDS.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "row-card " + c.cls;
+    b.setAttribute("aria-label", c.name + " select karo, card number ending " + c.last4);
+    var name = document.createElement("span"); name.className = "rc-name";
+    var n1 = document.createElement("span"); n1.textContent = c.name;
+    var n2 = document.createElement("span"); n2.textContent = c.cash ? "DEMO" : "•• " + c.last4;
+    name.appendChild(n1); name.appendChild(n2); b.appendChild(name);
+    var sub = document.createElement("span"); sub.className = "rc-sub"; sub.textContent = c.sub; b.appendChild(sub);
+    if (c.cash){
+      var bal = document.createElement("span"); bal.className = "rc-bal"; bal.id = "cashRowBal";
+      bal.textContent = fmt(balance) + " credits"; b.appendChild(bal);
+    }
+    b.addEventListener("click", function(){ buzz(10); selectCard(c); });
+    listEl.appendChild(b);
+
+    var row = document.createElement("div"); row.className = "detail-row";
+    var left = document.createElement("span");
+    var dn = document.createElement("span"); dn.className = "d-name"; dn.textContent = c.name;
+    var ds = document.createElement("span"); ds.className = "d-sub";
+    ds.textContent = "Holder: RAHIL GARG · " + c.type;
+    left.appendChild(dn); left.appendChild(ds);
+    var right = document.createElement("span"); right.className = "d-num";
+    right.textContent = "•••• " + c.last4;
+    var exp = document.createElement("small"); exp.textContent = "Expiry " + c.expiry + " · Demo";
+    right.appendChild(exp);
+    row.appendChild(left); row.appendChild(right);
+    detailsEl.appendChild(row);
+  });
+
+  /* views */
+  var views = { list: $("viewList"), pay: $("viewPay"), settings: $("viewSettings") };
+  var titles = { list: "Wallet", pay: "Wallet", settings: "Settings" };
+  function show(name){
+    view = name;
+    for (var k in views){
+      views[k].classList.toggle("active", k === name);
+      if (k === name){ views[k].removeAttribute("inert"); views[k].removeAttribute("aria-hidden"); }
+      else { views[k].setAttribute("inert", ""); views[k].setAttribute("aria-hidden", "true"); }
+    }
+    $("headTitle").textContent = titles[name];
+  }
+  function selectCard(c){
+    selected = c;
+    $("payCardLabel").textContent = c.name + " •••• " + c.last4 + " · RAHIL GARG";
+    $("cardWordmark").textContent = c.wordmark;
+    $("cardWordmarkSub").textContent = c.type.toUpperCase();
+    $("cardNumber").innerHTML = "••••&nbsp; ••••&nbsp; ••••&nbsp; " + c.last4;
+    $("cardExpiry").textContent = c.expiry;
+    $("card3d").className = "card3d " + c.theme;
+    clearMsg(); syncPay(); show("pay");
+  }
+  $("payBack").addEventListener("click", function(){ show("list"); });
+  $("gearBtn").addEventListener("click", function(){ buzz(10); show("settings"); });
+  $("settingsBack").addEventListener("click", function(){ show(selected ? "pay" : "list"); });
+  $("settingsDone").addEventListener("click", function(){ show("list"); });
+
+  /* amount */
+  var amountInput = $("amountInput");
+  function readAmount(){
+    var v = parseFloat(amountInput.value);
+    if (!isFinite(v)) return null;
+    return Math.round(v);
+  }
+  function clearMsg(){ $("amountMsg").classList.remove("show"); $("amountMsg").textContent = ""; }
+  function showMsg(text){ var m = $("amountMsg"); m.textContent = text; m.classList.add("show"); }
+  function syncPay(){
+    var amt = readAmount();
+    $("payBtnText").textContent = (amt && amt > 0) ? "Pay ₹" + fmt(amt) : "Pay karo";
+  }
+  function clearQuickSel(){ var qs = document.querySelectorAll("[data-amt]"); for (var i = 0; i < qs.length; i++) qs[i].classList.remove("sel"); }
+  amountInput.addEventListener("input", function(){ clearQuickSel(); clearMsg(); syncPay(); });
+  var quick = document.querySelectorAll("[data-amt]");
+  for (var q = 0; q < quick.length; q++){
+    quick[q].addEventListener("click", function(){
+      amountInput.value = this.getAttribute("data-amt");
+      clearQuickSel(); this.classList.add("sel");
+      buzz(8); clearMsg(); syncPay();
+    });
+  }
+
+  /* wallet + history */
+  function renderWallet(){
+    $("setBalance").textContent = fmt(balance);
+    var hb = $("heroBal"); if (hb) hb.textContent = fmt(balance);
+    $("availBal").textContent = fmt(balance) + " demo credits";
+    var crb = $("cashRowBal"); if (crb) crb.textContent = fmt(balance) + " credits";
+    $("payBtn").disabled = paying;
+  }
+  function showEmptyHistory(){
+    var s = $("setHistory"); s.innerHTML = "";
+    var li = document.createElement("li"); li.className = "history-empty";
+    li.textContent = "Koi transaction nahi hai — payment karoge to yahan dikhega.";
+    s.appendChild(li);
+  }
+  function addHistory(label, amount){
+    var empty = $("setHistory").querySelector(".history-empty");
+    if (empty) empty.remove();
+    var li = document.createElement("li");
+    var left = document.createElement("span"); left.textContent = label;
+    var when = document.createElement("span"); when.className = "when";
+    when.textContent = "Aaj · " + nowLabel() + " · Demo";
+    left.appendChild(when);
+    var amt = document.createElement("span");
+    amt.className = "amt " + (amount >= 0 ? "plus" : "minus");
+    amt.textContent = (amount >= 0 ? "+" : "−") + fmt(Math.abs(amount));
+    li.appendChild(left); li.appendChild(amt);
+    var s = $("setHistory"); s.insertBefore(li, s.firstChild);
+  }
+  function topup(n){
+    balance += n; buzz(12);
+    renderWallet(); addHistory("Demo credits top-up", n); clearMsg();
+  }
+  var topups = document.querySelectorAll("[data-topup]");
+  for (var t = 0; t < topups.length; t++){
+    topups[t].addEventListener("click", function(){ topup(parseInt(this.getAttribute("data-topup"), 10)); });
+  }
+  function resetPayment(){
+    if (paying) return;
+    balance = 10000; selected = null;
+    amountInput.value = ""; clearQuickSel(); clearMsg(); syncPay();
+    showEmptyHistory(); renderWallet(); buzz(20);
+    var m = $("resetMsg");
+    m.textContent = "Reset ho gaya ✓ Balance 10,000 demo credits, history clear.";
+    m.classList.add("show");
+  }
+  $("resetBtn").addEventListener("click", resetPayment);
+  showEmptyHistory();
+
+  /* 3D card */
+  var card = $("card3d"), rotY = -14, rotX = -7, velY = 0;
+  var dragging = false, autoRotate = !reduced, lastInteract = 0, spinAnim = null;
+  function applyCard(){
+    card.style.transform = "rotateX(" + rotX.toFixed(2) + "deg) rotateY(" + rotY.toFixed(2) + "deg)";
+    card.style.setProperty("--sheen", (Math.sin(rotY * Math.PI / 180) * 55).toFixed(1) + "%");
+  }
+  var lastT = performance.now(), floatT = 0;
+  function tick(now){
+    var dt = Math.min(50, now - lastT); lastT = now; floatT += dt;
+    if (!dragging && !spinAnim && view === "pay"){
+      if (Math.abs(velY) > 0.02){ rotY += velY * dt / 16.7; velY *= 0.94; }
+      else if (autoRotate && now - lastInteract > 2600){ rotY += dt * 0.028; }
+      rotX += ((-7 + Math.sin(floatT / 1400) * 2.2) - rotX) * 0.04;
+      applyCard();
+    }
+    requestAnimationFrame(tick);
+  }
+  applyCard(); requestAnimationFrame(tick);
+  var startX = 0, startY = 0, startRotY = 0, startRotX = 0, moveT = 0, lastMoveX = 0;
+  card.addEventListener("pointerdown", function(e){
+    dragging = true; spinAnim = null; velY = 0;
+    startX = lastMoveX = e.clientX; startY = e.clientY;
+    startRotY = rotY; startRotX = rotX; moveT = performance.now();
+    try{ card.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  card.addEventListener("pointermove", function(e){
+    if (!dragging) return;
+    rotY = startRotY + (e.clientX - startX) * 0.55;
+    rotX = Math.max(-28, Math.min(18, startRotX - (e.clientY - startY) * 0.22));
+    var now = performance.now();
+    if (now > moveT) velY = (e.clientX - lastMoveX) * 0.55 * 16.7 / (now - moveT);
+    lastMoveX = e.clientX; moveT = now; applyCard();
+  });
+  function endDrag(){ if (!dragging) return; dragging = false; lastInteract = performance.now(); velY = Math.max(-14, Math.min(14, velY)); }
+  card.addEventListener("pointerup", endDrag);
+  card.addEventListener("pointercancel", endDrag);
+  card.addEventListener("keydown", function(e){
+    if (e.key === "ArrowLeft"){ rotY -= 30; lastInteract = performance.now(); applyCard(); e.preventDefault(); }
+    if (e.key === "ArrowRight"){ rotY += 30; lastInteract = performance.now(); applyCard(); e.preventDefault(); }
+  });
+  $("spinBtn").addEventListener("click", function(){
+    var from = rotY, to = rotY + 360, t0 = performance.now(), dur = reduced ? 1 : 1500;
+    spinAnim = true; velY = 0;
+    (function step(now){
+      var p = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - p, 3);
+      rotY = from + (to - from) * ease; applyCard();
+      if (p < 1) requestAnimationFrame(step); else { spinAnim = null; lastInteract = performance.now(); }
+    })(t0);
+  });
+  var autoBtn = $("autoBtn");
+  function renderAuto(){ autoBtn.setAttribute("aria-pressed", autoRotate ? "true" : "false"); autoBtn.textContent = autoRotate ? "⏸ Auto-rotate" : "▶ Auto-rotate"; }
+  autoBtn.addEventListener("click", function(){ autoRotate = !autoRotate; lastInteract = 0; renderAuto(); });
+  renderAuto();
+
+  /* pay flow: reader overlay -> green -> Done */
+  function pay(){
+    if (paying || !selected) return;
+    var amt = readAmount();
+    if (amt === null || amt <= 0){
+      showMsg("Amount daalo — 0 se zyada koi amount bharo, jaise ₹250.");
+      amountInput.focus();
+      return;
+    }
+    if (amt > balance){
+      showMsg("Balance kam hai — sirf " + fmt(balance) + " demo credits hain, ₹" + fmt(amt) + " nahi kat sakta. Upar ⚙ Settings se credits add karo ya amount kam karo.");
+      return;
+    }
+    clearMsg(); buzz(15);
+    paying = true; renderWallet();
+    $("payBtnText").textContent = "Processing…";
+    $("readerAmt").textContent = "₹" + fmt(amt) + " · " + selected.name;
+    var reader = $("readerOverlay");
+    reader.classList.remove("ok"); reader.classList.add("show"); reader.setAttribute("aria-hidden", "false");
+    setTimeout(function(){ reader.classList.add("ok"); buzz(25); }, reduced ? 80 : 800);
+    setTimeout(function(){
+      reader.classList.remove("show"); reader.setAttribute("aria-hidden", "true");
+      balance -= amt; renderWallet();
+      addHistory(selected.name + " payment (Demo)", -amt);
+      $("doneText").textContent = selected.name + " se ₹" + fmt(amt) + " (" + fmt(amt) + " demo credits) kate · Balance " + fmt(balance) + " credits. Asli paisa bilkul nahi kata.";
+      var done = $("doneOverlay");
+      done.classList.add("show"); done.setAttribute("aria-hidden", "false");
+      buzz([30, 60, 30]);
+    }, reduced ? 200 : 1450);
+    setTimeout(function(){
+      var done = $("doneOverlay");
+      done.classList.remove("show"); done.setAttribute("aria-hidden", "true");
+      amountInput.value = ""; clearQuickSel(); syncPay();
+      paying = false; renderWallet();
+    }, reduced ? 1000 : 3600);
+  }
+  $("payBtn").addEventListener("click", pay);
+
+  renderWallet(); syncPay(); show("list");
+})();
+</script>
+</body>
+</html>
